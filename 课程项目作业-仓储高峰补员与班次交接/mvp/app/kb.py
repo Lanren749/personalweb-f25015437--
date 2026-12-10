@@ -222,9 +222,9 @@ class KnowledgeBase:
         best = hits[0]
         top_chunk = next(chunk for chunk in self.chunks if chunk.id == best["id"])
 
-        # 短规则小节整段引用，避免列表类答案漏项（例如四类交接内容只答出三类）。
+        # 短规则小节整段引用，保留原始换行，避免 Markdown 表格被压成一行。
         if len(top_chunk.text) <= 520:
-            text = " ".join(line.strip() for line in top_chunk.text.splitlines() if line.strip())
+            text = "\n".join(line.strip() for line in top_chunk.text.splitlines() if line.strip())
             sentences = [
                 sentence.strip()
                 for sentence in SENTENCE_RE.findall(top_chunk.text)
