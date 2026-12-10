@@ -31,6 +31,8 @@ body {
 
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* hidden 属性要优先于 .login-view / .app-shell 的 display 规则 */
+[hidden] { display: none !important; }
 code { background: #eef1ed; padding: 1px 5px; border-radius: 5px; font-size: 12px; }
 
 /* ---------- 登录 ---------- */
