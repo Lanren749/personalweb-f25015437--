@@ -81,7 +81,7 @@
 │   ├── 2-访谈记录.md
 │   ├── 3-现场调研分析.md
 │   ├── 5-系统架构与数据模型.md     分层架构、数据模型、状态机、接口与权限
-│   ├── evidence/                  测试输出、Harness 结果、Issue/PR 截图
+│   ├── evidence/                  测试输出、Harness 结果、运行与 GitHub 截图
 │   └── 4-项目原有资料/
 │       ├── 00-资料索引.md
 │       ├── 01-上海外服-公司概况.md
@@ -183,7 +183,7 @@ export FSG_LLM_API_KEY=sk-...
 | pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 32 passed，含运行时间与环境 |
 | Harness 结果 | [docs/evidence/02-Harness运行结果.json](docs/evidence/02-Harness运行结果.json) | 31/31 项通过、得分与指标 |
 | 页面截图 | [docs/evidence/](docs/evidence/README.md) | 首页、问答、Harness、审计 |
-| Issue / PR 截图 | [docs/evidence/](docs/evidence/README.md) | 文件名直接标注 Issue / PR 与对应问题 |
+| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、分支对比、CI 运行；Issue/PR 截图需登录 GitHub 后创建 |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | push 时自动安装依赖并跑 pytest + Harness |
 
 ## 6 与 FDE 九阶段的关系
