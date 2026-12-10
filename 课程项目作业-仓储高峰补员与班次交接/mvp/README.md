@@ -5,19 +5,34 @@
 | 课程要求 | 本目录实现 |
 | --- | --- |
 | FastAPI | `app/main.py`，提供工单、知识库、图谱、审计、Harness 接口 |
-| Harness | `app/harness.py` + `tests/`，27 个 pytest 用例与 1 套评估指标 |
+| Harness | `app/harness.py` + `tests/`，32 个 pytest 用例与 1 套评估指标 |
 | 知识库 RAG、LLM Wiki（知识图谱） | `app/kb.py`（BM25 + 抽取式回答 + 拒答）、`app/graph.py`（图谱与 Wiki 词条） |
+| 可选真实 LLM | `app/llm.py`（OpenAI 兼容，引用校验 + 失败回退） |
 | 权限：管理员（SaaS）、用户（分层） | `app/auth.py`，6 类角色 + 租户隔离 + 职责分离 + 哈希链审计 |
 
 ## 快速开始
 
 ```bash
 cd mvp
-python3 -m pip install -r requirements.txt
-python3 -m uvicorn app.main:app --reload --port 8000
+./run.sh                 # 自动建 .venv、装依赖并启动
+# 或
+make run
 ```
 
 浏览器访问 http://127.0.0.1:8000 。
+
+## 可选：接入真实 LLM
+
+默认抽取式回答，不需要模型即可运行全部测试。配置后可在“知识库问答”页切换：
+
+```bash
+export FSG_LLM_ENABLED=1
+export FSG_LLM_BASE_URL=http://127.0.0.1:11434/v1   # Ollama
+export FSG_LLM_MODEL=qwen2.5:0.5b
+./run.sh
+```
+
+云端 OpenAI 兼容服务只需把 `FSG_LLM_BASE_URL`、`FSG_LLM_MODEL`、`FSG_LLM_API_KEY` 换成对应值。`GET /api/llm/status` 返回启用状态与模型名，不返回 Key 明文。
 
 演示账号：
 
@@ -35,11 +50,13 @@ python3 -m uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd mvp
+make check
+# 等价于
 python3 -m pytest -q
 python3 -m app.harness
 ```
 
-当前结果：`27 passed`；Harness 31 项检查全部通过，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0、抽取式回答率 1.0。
+当前结果：`32 passed`；Harness 31 项检查全部通过，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0、抽取式回答率 1.0。
 
 ## 核心业务规则
 
@@ -61,6 +78,7 @@ mvp/
 │   ├── kb.py          中文 BM25 检索、抽取式回答、拒答
 │   ├── graph.py       知识图谱与 Wiki 词条
 │   ├── harness.py     自动检查与指标
+│   ├── llm.py         可选 LLM 调用与引用校验
 │   └── store.py       JSON 持久化、哈希链审计
 ├── data/
 │   ├── kb/            5 份知识库文档（规则、口径、交接、权限、背景）
@@ -69,7 +87,7 @@ mvp/
 │   ├── tickets.json   种子工单（38 人高峰补员）
 │   └── users.json     演示账号（密码已哈希）
 ├── static/            单页前端（原生 JS，无构建步骤）
-├── tests/             27 个接口与业务用例 + 评估集
+├── tests/             32 个接口与业务用例 + 评估集
 └── requirements.txt
 ```
 
@@ -86,6 +104,7 @@ mvp/
 | POST | `/api/tickets/{id}/handover` | ticket:handover（交接完整） |
 | GET | `/api/tickets/{id}/candidates` | ticket:read |
 | POST | `/api/kb/ask` | kb:read |
+| GET | `/api/llm/status` | 登录 |
 | GET | `/api/graph`、`/api/wiki/{id}` | graph:read |
 | GET | `/api/audit` | audit:read |
 | GET | `/api/harness/run` | 登录 |
