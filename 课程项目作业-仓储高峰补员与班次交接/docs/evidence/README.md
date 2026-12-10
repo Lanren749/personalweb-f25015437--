@@ -27,11 +27,15 @@
 
 | 文件 | 内容 | 说明 |
 | --- | --- | --- |
-| `08-Git提交记录截图.png` | GitHub 提交历史 | 展示分阶段提交与提交信息，不含 PR/Issue |
-| `09-Issue截图-....png` | GitHub Issue | 问题描述与修复范围 |
-| `10-PR截图-....png` | GitHub Pull Request | 改动、验证方式与合并记录 |
+| `08-Git提交记录截图.png` | GitHub 提交历史 | 展示 11-19、11-26、12-10 三个阶段的提交与提交信息 |
+| `09-分支对比截图-健康检查修复.png` | 分支对比页 | `fix/health-path-leak` 比 main 多 1 个提交、2 个文件改动，可合并 |
+| `10-CI运行截图.png` | GitHub Actions | `project-ci` 在 main 上运行成功，pytest 与 Harness 均通过 |
 
-> 说明：提交记录截图只证明材料真实存在，不等同于 PR/Issue 截图；PR/Issue 截图单独放在 `09`、`10` 开头的文件中，并在下方列出链接。
+> **Issue / PR 截图说明**：本次修复已推到 `fix/health-path-leak` 分支，但当前执行环境的浏览器未登录 GitHub，无法在不借用他人账号的情况下创建真实 Issue/PR。为避免用分支对比截图冒充 PR 截图，本目录暂不放置 `Issue` / `PR` 命名的图片。登录 GitHub 后可按以下步骤补齐（约 1 分钟）：
+>
+> 1. 打开 `https://github.com/Lanren749/personalweb-f25015437--/compare/main...fix/health-path-leak`，点击 **Create pull request**；
+> 2. 标题建议：`fix: 健康检查接口不再暴露本机绝对路径`；描述写明“公开探活接口返回绝对路径，改为相对路径并加回归测试，33 passed”；
+> 3. 在 PR 页面截图保存为 `11-PR截图-健康检查路径修复.png`；如需 Issue，可先建 Issue 再关联 PR，保存为 `12-Issue截图-健康检查路径泄露.png`。
 
 ## 4 复现环境
 

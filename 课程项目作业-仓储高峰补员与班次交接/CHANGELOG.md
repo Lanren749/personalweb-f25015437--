@@ -10,7 +10,7 @@
 - 新增 5 个 LLM 回退与引用校验测试，pytest 从 27 项增至 32 项；
 - 新增 `docs/5-系统架构与数据模型.md`：分层架构、数据模型、状态机、时序图、接口契约、权限矩阵；
 - 新增 `mvp/run.sh`、`mvp/Makefile` 与 GitHub Actions CI，降低复现门槛；
-- 新增 `docs/evidence/`：pytest 原始输出、Harness JSON、Issue/PR 截图与说明；
+- 新增 `docs/evidence/`：pytest 原始输出、Harness JSON、运行截图、提交/分支对比/CI 截图与说明；Issue/PR 截图需登录 GitHub 后创建；
 - 修订 README：补充评审维度对照、LLM 配置、证据索引与项目边界。
 
 ## v1.0 · 2026-11-26 · MVP 与报价包
