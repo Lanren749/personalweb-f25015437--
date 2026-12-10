@@ -15,7 +15,7 @@
 | 智能体 / AI 应用深度 | 可选真实 LLM 通道（Ollama / DeepSeek / OpenAI 兼容），引用校验与失败回退 | [mvp/app/llm.py](mvp/app/llm.py)、`GET /api/llm/status` |
 | 完整性与可运行 | 一键启动脚本、Makefile、CI、运行截图与原始测试输出 | [mvp/run.sh](mvp/run.sh)、[CI](../.github/workflows/ci.yml)、[docs/evidence/](docs/evidence/README.md) |
 | 文档与开源规范 | README、架构文档、迭代记录、证据命名规范、MIT LICENSE | [CHANGELOG.md](CHANGELOG.md)、[LICENSE](../LICENSE) |
-| 迭代过程 | 分阶段提交：业务挖掘 → MVP → 评审修订；提交信息说明改动 | [CHANGELOG.md](CHANGELOG.md)、Git 提交历史 |
+| 迭代过程 | 分阶段提交：业务挖掘 → MVP → 评审修订 → Issue/PR 修复；提交信息说明改动 | [CHANGELOG.md](CHANGELOG.md)、Git 提交历史、[Issue #1](https://github.com/Lanren749/personalweb-f25015437--/issues/1)、[PR #2](https://github.com/Lanren749/personalweb-f25015437--/pull/2) |
 
 ## 1 这份作业要做什么
 
@@ -183,7 +183,7 @@ export FSG_LLM_API_KEY=sk-...
 | pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 33 passed，含运行时间与环境 |
 | Harness 结果 | [docs/evidence/02-Harness运行结果.json](docs/evidence/02-Harness运行结果.json) | 31/31 项通过、得分与指标 |
 | 页面截图 | [docs/evidence/](docs/evidence/README.md) | 首页、问答、Harness、审计 |
-| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支对比、CI 运行成功 |
+| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支、CI、Issue #1、PR #2 与合并记录 |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | push 时自动安装依赖并跑 pytest + Harness |
 
 ## 6 与 FDE 九阶段的关系

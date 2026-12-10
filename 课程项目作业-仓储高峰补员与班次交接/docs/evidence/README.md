@@ -30,8 +30,11 @@
 | `08-Git提交记录截图.png` | GitHub 提交历史 | 展示 11-19、11-26、12-10 三个阶段的提交、修复与合并记录 |
 | `09-修复分支对比截图-合并前.png` | 修复分支对比页（合并前） | `fix/health-path-leak` 比 main 多 1 个提交、2 个文件改动，CI 通过后合并 |
 | `10-CI运行截图.png` | GitHub Actions | `project-ci` 在 main 合并提交上运行成功，pytest 与 Harness 均通过 |
+| `11-Issue截图-知识库表格可读性.png` | Issue #1 | [知识库回答把岗位资格表格压成一行](https://github.com/Lanren749/personalweb-f25015437--/issues/1) |
+| `12-PR截图-知识库表格换行修复.png` | PR #2（合并前） | [fix: 知识库回答保留表格换行](https://github.com/Lanren749/personalweb-f25015437--/pull/2)，Fixes #1 |
+| `13-PR合并截图-知识库表格换行修复.png` | PR #2（已合并） | 合并提交 `e75e10f`，2 项检查通过，PR 已关闭 |
 
-> **Issue / PR 说明**：本次按“只用本机 SSH 推送、不要求浏览器登录”的要求，未在 GitHub 上创建 Issue/PR；为避免用分支对比截图冒充 PR 截图，本目录不放置以 `Issue` / `PR` 命名的图片。真实的协作过程证据是：`08` 的提交记录、`09` 的修复分支对比、`10` 的 CI 成功记录。
+> **Issue / PR 流程**：Issue #1 记录“知识库回答把岗位资格表格压成一行”的可读性问题 → PR #2 保留短规则原文换行并新增回归断言 → GitHub CI 2 项检查通过 → 网页合并到 main（`e75e10f`）。`12`、`13` 分别是合并前与合并后的真实 PR 页面。
 
 ## 4 复现环境
 

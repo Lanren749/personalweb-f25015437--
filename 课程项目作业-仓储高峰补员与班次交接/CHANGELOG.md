@@ -2,6 +2,12 @@
 
 本文件按真实提交顺序记录课程项目的版本演进；评委可按 Git 提交历史核对。
 
+## v1.1.2 · 2026-12-10 · Issue/PR 协作流程
+
+- 创建 [Issue #1](https://github.com/Lanren749/personalweb-f25015437--/issues/1)：知识库回答把岗位资格表格压成一行；
+- [PR #2](https://github.com/Lanren749/personalweb-f25015437--/pull/2) 保留短规则原文换行并新增回归断言，GitHub CI 2 项检查通过后合并（`e75e10f`）；
+- 补充合并前 Issue、PR 页面与合并后 PR 页面截图，更新证据索引。
+
 ## v1.1.1 · 2026-12-10 · 隐私修复与评审证据
 
 - 公开探活接口 `GET /api/health` 不再返回本机绝对路径，改为 `data/kb` 相对路径；
