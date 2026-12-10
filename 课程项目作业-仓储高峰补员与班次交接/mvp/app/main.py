@@ -174,7 +174,7 @@ def health():
         "version": APP_VERSION,
         "kb_chunks": len(kb.chunks),
         "graph_nodes": len(graph.nodes),
-        "kb_dir": str(kb.kb_dir),
+        "kb_dir": kb.kb_dir.relative_to(BASE_DIR).as_posix(),
     }
 
 
