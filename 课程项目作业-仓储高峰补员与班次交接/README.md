@@ -183,7 +183,7 @@ export FSG_LLM_API_KEY=sk-...
 | pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 33 passed，含运行时间与环境 |
 | Harness 结果 | [docs/evidence/02-Harness运行结果.json](docs/evidence/02-Harness运行结果.json) | 31/31 项通过、得分与指标 |
 | 页面截图 | [docs/evidence/](docs/evidence/README.md) | 首页、问答、Harness、审计 |
-| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支对比、CI 运行成功；未创建 Issue/PR |
+| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支对比、CI 运行成功 |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | push 时自动安装依赖并跑 pytest + Harness |
 
 ## 6 与 FDE 九阶段的关系
