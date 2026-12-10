@@ -5,7 +5,7 @@
 | 课程要求 | 本目录实现 |
 | --- | --- |
 | FastAPI | `app/main.py`，提供工单、知识库、图谱、审计、Harness 接口 |
-| Harness | `app/harness.py` + `tests/`，32 个 pytest 用例与 1 套评估指标 |
+| Harness | `app/harness.py` + `tests/`，33 个 pytest 用例与 1 套评估指标 |
 | 知识库 RAG、LLM Wiki（知识图谱） | `app/kb.py`（BM25 + 抽取式回答 + 拒答）、`app/graph.py`（图谱与 Wiki 词条） |
 | 可选真实 LLM | `app/llm.py`（OpenAI 兼容，引用校验 + 失败回退） |
 | 权限：管理员（SaaS）、用户（分层） | `app/auth.py`，6 类角色 + 租户隔离 + 职责分离 + 哈希链审计 |
@@ -56,7 +56,7 @@ python3 -m pytest -q
 python3 -m app.harness
 ```
 
-当前结果：`32 passed`；Harness 31 项检查全部通过，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0、抽取式回答率 1.0。
+当前结果：`33 passed`；Harness 31 项检查全部通过，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0、抽取式回答率 1.0。
 
 ## 核心业务规则
 
@@ -87,7 +87,7 @@ mvp/
 │   ├── tickets.json   种子工单（38 人高峰补员）
 │   └── users.json     演示账号（密码已哈希）
 ├── static/            单页前端（原生 JS，无构建步骤）
-├── tests/             32 个接口与业务用例 + 评估集
+├── tests/             33 个接口与业务用例 + 评估集
 └── requirements.txt
 ```
 

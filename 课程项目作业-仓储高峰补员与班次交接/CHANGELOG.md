@@ -2,6 +2,13 @@
 
 本文件按真实提交顺序记录课程项目的版本演进；评委可按 Git 提交历史核对。
 
+## v1.1.1 · 2026-12-10 · 隐私修复与评审证据
+
+- 公开探活接口 `GET /api/health` 不再返回本机绝对路径，改为 `data/kb` 相对路径；
+- 新增 `tests/test_health.py` 回归测试，pytest 33 项全部通过；
+- 修复登录页与主界面同时显示的 `hidden` 样式冲突；
+- 新增 GitHub 提交记录、分支对比与 CI 运行截图；健康检查修复通过独立分支提交并合并。
+
 ## v1.1 · 2026-12-10 · 评审反馈修订
 
 - 新增可选真实 LLM 通道：OpenAI 兼容 `/chat/completions`，支持 Ollama / DeepSeek / OpenAI；

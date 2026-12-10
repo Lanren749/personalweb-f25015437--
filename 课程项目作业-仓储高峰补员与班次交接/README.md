@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 业务理解与需求挖掘 | 三份过程文档、六角色访谈、证据编号 | [docs/1-业务挖掘.md](docs/1-业务挖掘.md)、[docs/2-访谈记录.md](docs/2-访谈记录.md)、[docs/3-现场调研分析.md](docs/3-现场调研分析.md) |
 | 系统架构与设计 | 分层架构、数据模型、状态机、时序图、接口契约、权限矩阵 | [docs/5-系统架构与数据模型.md](docs/5-系统架构与数据模型.md) |
-| 技术实现与代码质量 | 可运行 FastAPI MVP、32 个 pytest 用例、31 项 Harness 检查 | [mvp/](mvp/)、[证据目录](docs/evidence/README.md) |
+| 技术实现与代码质量 | 可运行 FastAPI MVP、33 个 pytest 用例、31 项 Harness 检查 | [mvp/](mvp/)、[证据目录](docs/evidence/README.md) |
 | 智能体 / AI 应用深度 | 可选真实 LLM 通道（Ollama / DeepSeek / OpenAI 兼容），引用校验与失败回退 | [mvp/app/llm.py](mvp/app/llm.py)、`GET /api/llm/status` |
 | 完整性与可运行 | 一键启动脚本、Makefile、CI、运行截图与原始测试输出 | [mvp/run.sh](mvp/run.sh)、[CI](../.github/workflows/ci.yml)、[docs/evidence/](docs/evidence/README.md) |
 | 文档与开源规范 | README、架构文档、迭代记录、证据命名规范、MIT LICENSE | [CHANGELOG.md](CHANGELOG.md)、[LICENSE](../LICENSE) |
@@ -50,7 +50,7 @@
 | 现场调研分析 | [docs/3-现场调研分析.md](docs/3-现场调研分析.md) | 完成 |
 | 项目原有资料（4 份） | [docs/4-项目原有资料/](docs/4-项目原有资料/00-资料索引.md) | 完成（4 份 + 索引） |
 | FastAPI | [mvp/app/main.py](mvp/app/main.py) | 完成 |
-| Harness | [mvp/app/harness.py](mvp/app/harness.py) + [mvp/tests/](mvp/tests/) | 完成（32 个用例 / 31 项检查） |
+| Harness | [mvp/app/harness.py](mvp/app/harness.py) + [mvp/tests/](mvp/tests/) | 完成（33 个用例 / 31 项检查） |
 | 知识库 RAG | [mvp/app/kb.py](mvp/app/kb.py) + [mvp/data/kb/](mvp/data/kb/) | 完成（BM25 + 拒答；可选 LLM） |
 | LLM / Agent 通道 | [mvp/app/llm.py](mvp/app/llm.py) | 完成（OpenAI 兼容，引用校验 + 回退） |
 | LLM Wiki / 知识图谱 | [mvp/app/graph.py](mvp/app/graph.py) + [mvp/data/graph.json](mvp/data/graph.json) | 完成（25 节点 / 30 关系） |
@@ -95,7 +95,7 @@
 │   ├── app/                       FastAPI、权限、RAG、LLM、图谱、Harness
 │   ├── data/                      知识库、图谱、候选人池、种子工单
 │   ├── static/                    单页前端
-│   ├── tests/                     32 个 pytest 用例与评估集
+│   ├── tests/                     33 个 pytest 用例与评估集
 │   └── requirements.txt
 └── 报价包/                        商务模块：FDE 企业报价与 ROI 测算
     ├── README.md                  报价包总装、数字咬合校验与边界说明
@@ -150,7 +150,7 @@ python3 -m pytest -q
 python3 -m app.harness
 ```
 
-预期：`32 passed`；Harness 31 项检查通过，得分 ≥ 90，检索首位命中率 0.9，引用覆盖率和拒答准确率均为 1.0。原始输出见 [docs/evidence/](docs/evidence/README.md)。
+预期：`33 passed`；Harness 31 项检查通过，得分 ≥ 90，检索首位命中率 0.9，引用覆盖率和拒答准确率均为 1.0。原始输出见 [docs/evidence/](docs/evidence/README.md)。
 
 ### 5.4 读报价包
 
@@ -180,10 +180,10 @@ export FSG_LLM_API_KEY=sk-...
 
 | 证据 | 位置 | 说明 |
 | --- | --- | --- |
-| pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 32 passed，含运行时间与环境 |
+| pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 33 passed，含运行时间与环境 |
 | Harness 结果 | [docs/evidence/02-Harness运行结果.json](docs/evidence/02-Harness运行结果.json) | 31/31 项通过、得分与指标 |
 | 页面截图 | [docs/evidence/](docs/evidence/README.md) | 首页、问答、Harness、审计 |
-| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、分支对比、CI 运行；Issue/PR 截图需登录 GitHub 后创建 |
+| GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支对比、CI 运行成功；未创建 Issue/PR |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | push 时自动安装依赖并跑 pytest + Harness |
 
 ## 6 与 FDE 九阶段的关系
@@ -195,7 +195,7 @@ export FSG_LLM_API_KEY=sk-...
 | 03 需求定义 | 文档中给出需求候选、优先级与待定义问题，未单独成文 |
 | 04 方案设计 | MVP 中以数据模型、权限矩阵、接口边界体现 |
 | 05 构建集成 | 完成最小闭环：工单、匹配、审批、交接、审计 |
-| 06 测试评估 | Harness 与 32 个 pytest 用例，区分模拟验证与真实验收 |
+| 06 测试评估 | Harness 与 33 个 pytest 用例，区分模拟验证与真实验收 |
 | 07 客户试点 | 未执行，只有合成演练 |
 | 08 上线交接 | 仅实现“班次交接”业务动作，不等于项目上线交接 |
 | 09 运营迭代 | 未执行 |
@@ -214,7 +214,7 @@ export FSG_LLM_API_KEY=sk-...
 
 ## 8 AI 辅助说明
 
-本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 32 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、生成页面截图。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实模型效果评估（本机未安装 Ollama，LLM 通道用测试替身验证回退与引用校验）。
+本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 33 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、生成页面截图。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实模型效果评估（本机未安装 Ollama，LLM 通道用测试替身验证回退与引用校验）。
 
 AI 辅助不代表本人已独立掌握全部内容，也不代表老师已验收。建议本人复核时：
 
