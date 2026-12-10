@@ -11,6 +11,9 @@ def test_ask_returns_citation_and_answer(client):
     assert body["citations"]
     assert body["citations"][0]["doc_id"] == "KB-01"
     assert "叉车证" in body["answer"]
+    # 岗位资格是 Markdown 表格，回答需保留换行，不能压成一行。
+    assert "\n" in body["answer"]
+    assert "| 岗位" in body["answer"]
 
 
 def test_refusal_when_no_evidence(client):
