@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import auth
+from app import auth, llm
 from app.domain import (
     STATUS_LABELS,
     analyze_ticket,
@@ -117,6 +117,7 @@ class HandoverPayload(BaseModel):
 class AskPayload(BaseModel):
     query: str = Field(min_length=1, max_length=200)
     top_k: int = Field(default=4, ge=1, le=6)
+    mode: Literal["extractive", "llm"] = "extractive"
 
 
 def next_ticket_id(state: dict) -> str:
@@ -436,7 +437,7 @@ def kb_search(q: str = Query(min_length=1, max_length=200), top_k: int = Query(4
 
 @app.post("/api/kb/ask")
 def kb_ask(payload: AskPayload, user: dict = Depends(require("kb:read"))):
-    result = kb.ask(payload.query, top_k=payload.top_k)
+    result = kb.ask(payload.query, top_k=payload.top_k, mode=payload.mode)
     store.mutate(
         lambda state: append_audit(
             state,
@@ -444,10 +445,21 @@ def kb_ask(payload: AskPayload, user: dict = Depends(require("kb:read"))):
             user["role"],
             "kb.ask",
             "knowledge-base",
-            {"query": payload.query, "answered": result["answered"], "citations": [item["id"] for item in result["citations"]]},
+            {
+                "query": payload.query,
+                "mode": payload.mode,
+                "engine": result.get("engine", "extractive"),
+                "answered": result["answered"],
+                "citations": [item["id"] for item in result["citations"]],
+            },
         )
     )
     return result
+
+
+@app.get("/api/llm/status")
+def llm_status(user: dict = Depends(current_user)):
+    return llm.status()
 
 
 # --------------------------------------------------------------------------

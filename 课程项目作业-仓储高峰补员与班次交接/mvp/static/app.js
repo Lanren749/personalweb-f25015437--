@@ -378,7 +378,7 @@ function renderHandover(ticket) {
 function renderKb() {
   $("content").innerHTML = `
     <section class="panel">
-      <div class="panel-head"><div><h2>知识库问答</h2><p>回答只从已入库资料抽取，必须带引用；没有依据时拒答。</p></div><span class="badge confirmed">BM25 + 抽取式</span></div>
+      <div class="panel-head"><div><h2>知识库问答</h2><p>默认从已入库资料抽取，必须带引用；没有依据时拒答。配置模型后可切换 LLM 生成，失败自动回退。</p></div><span class="badge confirmed">BM25 + 抽取式 / 可选 LLM</span></div>
       <div class="row">
         ${["叉车司机需要什么证书？", "培训缺口和技能缺口怎么区分？", "交接单必须包含哪些内容？", "审计记录需要哪些要素？", "今天苏州的天气怎么样？"]
           .map((text) => `<button class="secondary small" data-action="ask-example" data-q="${esc(text)}">${esc(text)}</button>`)
@@ -386,6 +386,12 @@ function renderKb() {
       </div>
       <div class="form-grid" style="margin-top:14px">
         <label>问题<textarea id="kb-query" placeholder="例如：到岗即可独立上岗率怎么计算？"></textarea></label>
+        <label>回答引擎
+          <select id="kb-mode">
+            <option value="extractive">抽取式（默认，离线可复现）</option>
+            <option value="llm">LLM 生成（需配置，失败自动回退）</option>
+          </select>
+        </label>
         <div class="row"><button class="primary" data-action="ask">提问</button><span class="hint">合成资料与公开资料会分别标注。</span></div>
       </div>
       <div id="kb-result" style="margin-top:16px">${state.askResult ? renderAsk(state.askResult) : `<div class="callout neutral">输入问题后查看引用与拒答行为。</div>`}</div>
@@ -393,6 +399,8 @@ function renderKb() {
 }
 
 function renderAsk(result) {
+  const engineLabels = { extractive: "抽取式", llm: "LLM 生成", "extractive-fallback": "抽取式回退" };
+  const engine = `<span class="badge neutral">${esc(engineLabels[result.engine] || result.engine || "抽取式")}</span>`;
   const citations = result.citations.length
     ? `<div class="citations">${result.citations
         .map(
@@ -402,16 +410,17 @@ function renderAsk(result) {
         .join("")}</div>`
     : "";
   const meta = result.answered
-    ? `<div class="row"><span class="badge ${result.confidence === "high" ? "ready" : "warn"}">置信度 ${esc(result.confidence)}</span>
+    ? `<div class="row">${engine}<span class="badge ${result.confidence === "high" ? "ready" : "warn"}">置信度 ${esc(result.confidence)}</span>
         <span class="small muted">${esc((result.limitations || []).join("；"))}</span></div>`
-    : `<div class="row"><span class="badge block">已拒答</span><span class="small muted">缺少依据：${esc((result.missing || []).join("、"))}</span></div>`;
+    : `<div class="row">${engine}<span class="badge block">已拒答</span><span class="small muted">缺少依据：${esc((result.missing || []).join("、"))}</span></div>`;
   return `${meta}
     <div class="answer ${result.answered ? "" : "refused"}" style="margin-top:10px">${esc(result.answer)}</div>
     ${citations}`;
 }
 
 async function ask(query) {
-  const result = await api("/api/kb/ask", { method: "POST", body: JSON.stringify({ query }) });
+  const mode = ($("kb-mode") || {}).value || "extractive";
+  const result = await api("/api/kb/ask", { method: "POST", body: JSON.stringify({ query, mode }) });
   state.askResult = result;
   const node = $("kb-result");
   if (node) node.innerHTML = renderAsk(result);

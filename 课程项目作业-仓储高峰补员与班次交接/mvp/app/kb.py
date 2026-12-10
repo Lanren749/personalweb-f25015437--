@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
+from app import llm
+
 STOPWORDS = {
     "的", "了", "和", "与", "及", "或", "在", "是", "有", "为", "对", "从", "到", "中",
     "上", "下", "个", "人", "这", "那", "什么", "如何", "怎么", "请问", "一下", "吗",
@@ -144,7 +146,57 @@ class KnowledgeBase:
         return results[:top_k]
 
     # ---------- 问答 ----------
-    def ask(self, query: str, top_k: int = 4) -> dict:
+    def ask(self, query: str, top_k: int = 4, mode: str = "extractive") -> dict:
+        """默认抽取式；mode="llm" 时尝试真实 LLM，失败自动回退。"""
+        result = self._ask_extractive(query, top_k)
+        result["engine"] = "extractive"
+        if mode != "llm":
+            return result
+        if not result.get("answered"):
+            result["limitations"].append("检索未命中，LLM 通道不启用（避免无依据生成）")
+            return result
+
+        evidence = self._evidence(query, top_k)
+        generated = llm.generate_answer(query, evidence)
+        if not generated:
+            result["engine"] = "extractive-fallback"
+            result["limitations"].append("LLM 未启用、调用失败或引用校验未通过，已回退抽取式回答")
+            return result
+
+        result.update(
+            {
+                "answer": generated["answer"],
+                "sentences": generated["sentences"],
+                "citations": generated["citations"],
+                "confidence": generated["confidence"],
+                "engine": "llm",
+                "limitations": generated["limitations"],
+            }
+        )
+        return result
+
+    def _evidence(self, query: str, top_k: int) -> list[dict]:
+        """把检索命中的原文片段转成 LLM 可用的证据块。"""
+        by_id = {chunk.id: chunk for chunk in self.chunks}
+        evidence = []
+        for hit in self.search(query, top_k=min(top_k, 3)):
+            chunk = by_id.get(hit["id"])
+            if not chunk:
+                continue
+            evidence.append(
+                {
+                    "id": chunk.id,
+                    "doc_id": chunk.doc_id,
+                    "doc_title": chunk.doc_title,
+                    "section": chunk.section,
+                    "source": chunk.source,
+                    "kind": chunk.kind,
+                    "text": chunk.text,
+                }
+            )
+        return evidence
+
+    def _ask_extractive(self, query: str, top_k: int = 4) -> dict:
         terms = set(tokenize(query))
         hits = self.search(query, top_k=top_k)
         base = {
