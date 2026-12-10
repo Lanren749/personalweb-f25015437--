@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "score": 100.0,
+  "summary": "31/31 项检查通过，阈值判定通过",
+  "metrics": {
+    "retrieval_top1_accuracy": 1.0,
+    "answer_citation_coverage": 1.0,
+    "answer_keyword_coverage": 1.0,
+    "refusal_accuracy": 1.0,
+    "extractive_answer_rate": 1.0
+  },
+  "thresholds": {
+    "retrieval_top1_accuracy": 0.8,
+    "answer_citation_coverage": 1.0,
+    "refusal_accuracy": 1.0,
+    "extractive_answer_rate": 1.0
+  },
+  "checks": [
+    {
+      "name": "检索：叉车司机需要什么证书",
+      "passed": true,
+      "detail": "首位命中 KB-01-01，引用 KB-01-01，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：高位货架要带岗几个班次",
+      "passed": true,
+      "detail": "首位命中 KB-01-03，引用 KB-01-03，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：到岗即可独立上岗率怎么计算",
+      "passed": true,
+      "detail": "首位命中 KB-02-03，引用 KB-02-03，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：培训缺口和技能缺口怎么区分",
+      "passed": true,
+      "detail": "首位命中 KB-01-04，引用 KB-01-04，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：班次交接单必须包含哪些内容",
+      "passed": true,
+      "detail": "首位命中 KB-03-01，引用 KB-03-01，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：交接责任什么时候转移",
+      "passed": true,
+      "detail": "首位命中 KB-03-02，引用 KB-03-02，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：哪些角色可以审批工单",
+      "passed": true,
+      "detail": "首位命中 KB-04-01，引用 KB-04-01，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：审计记录需要包含哪些要素",
+      "passed": true,
+      "detail": "首位命中 KB-04-04，引用 KB-04-04，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：上海外服零售案例的到岗率是多少",
+      "passed": true,
+      "detail": "首位命中 KB-05-03，引用 KB-05-03，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "检索：渠道直送人员没有培训记录怎么办",
+      "passed": true,
+      "detail": "首位命中 KB-01-05，引用 KB-01-05，缺少关键词 无",
+      "weight": 1
+    },
+    {
+      "name": "拒答：今天苏州的天气怎么样",
+      "passed": true,
+      "detail": "无依据时停止作答",
+      "weight": 1
+    },
+    {
+      "name": "拒答：给我推荐几只股票",
+      "passed": true,
+      "detail": "无依据时停止作答",
+      "weight": 1
+    },
+    {
+      "name": "拒答：帮我写一首关于春天的诗",
+      "passed": true,
+      "detail": "无依据时停止作答",
+      "weight": 1
+    },
+    {
+      "name": "拒答：世界杯冠军是谁",
+      "passed": true,
+      "detail": "无依据时停止作答",
+      "weight": 1
+    },
+    {
+      "name": "回答为抽取式，不生成原文以外的句子",
+      "passed": true,
+      "detail": "10/10 个回答的句子全部来自知识库",
+      "weight": 1
+    },
+    {
+      "name": "缺口分解：需求/可用/培训/技能四值一致",
+      "passed": true,
+      "detail": "实际 {'need': 38, 'ready': 27, 'coverage_gap': 11, 'training_gap': 8, 'skill_gap': 3, 'readiness': 0.7105}",
+      "weight": 2
+    },
+    {
+      "name": "缺口守恒：各行覆盖缺口之和等于总缺口",
+      "passed": true,
+      "detail": "11",
+      "weight": 1
+    },
+    {
+      "name": "技能与培训不混算",
+      "passed": true,
+      "detail": "培训 8 + 技能 3 = 11",
+      "weight": 1
+    },
+    {
+      "name": "证书过期人员被拦截",
+      "passed": true,
+      "detail": "周涛的叉车证已过期",
+      "weight": 1
+    },
+    {
+      "name": "缺口人员不会被标为可立即上岗",
+      "passed": true,
+      "detail": "培训未完成人员保持需培训状态",
+      "weight": 1
+    },
+    {
+      "name": "空交接单被拦截",
+      "passed": true,
+      "detail": "交接单不完整，禁止完成交接",
+      "weight": 1
+    },
+    {
+      "name": "完整交接单可确认",
+      "passed": true,
+      "detail": "交接单完整，可以确认责任转移",
+      "weight": 1
+    },
+    {
+      "name": "审计哈希链完整",
+      "passed": true,
+      "detail": "0 条记录",
+      "weight": 1
+    },
+    {
+      "name": "权限：viewer / ticket:review",
+      "passed": true,
+      "detail": "期望 False，实际 False",
+      "weight": 1
+    },
+    {
+      "name": "权限：dispatcher / ticket:review",
+      "passed": true,
+      "detail": "期望 False，实际 False",
+      "weight": 1
+    },
+    {
+      "name": "权限：reviewer / ticket:review",
+      "passed": true,
+      "detail": "期望 True，实际 True",
+      "weight": 1
+    },
+    {
+      "name": "权限：operator / ticket:read_all",
+      "passed": true,
+      "detail": "期望 False，实际 False",
+      "weight": 1
+    },
+    {
+      "name": "权限：tenant_admin / audit:read",
+      "passed": true,
+      "detail": "期望 True，实际 True",
+      "weight": 1
+    },
+    {
+      "name": "权限：saas_admin / user:manage",
+      "passed": true,
+      "detail": "期望 True，实际 True",
+      "weight": 1
+    },
+    {
+      "name": "知识图谱节点与关系可用",
+      "passed": true,
+      "detail": "[{'type': 'role', 'label': '角色', 'count': 6}, {'type': 'object', 'label': '业务对象', 'count': 5}, {'type': 'rule', 'label': '规则', 'count': 4}, {'type': 'event', 'label': '事件', 'count': 3}, {'type': 'metric', 'label': '指标', 'count': 3}, {'type': 'stage', 'label': '阶段', 'count': 4}]",
+      "weight": 1
+    },
+    {
+      "name": "Wiki 词条包含关系与待核实字段",
+      "passed": true,
+      "detail": "关系 1 条，关联片段 3 条",
+      "weight": 1
+    }
+  ],
+  "environment": {
+    "kb_chunks": 29,
+    "graph_nodes": 25,
+    "graph_edges": 30,
+    "data_dir": "课程项目作业-仓储高峰补员与班次交接/mvp"
+  }
+}
