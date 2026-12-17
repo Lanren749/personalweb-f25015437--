@@ -5,14 +5,21 @@
 
 > **目录说明**：本目录是一个独立、可运行的课程项目作业，代码、文档、证据与报价包都集中在这里。仓库根目录的其他文件夹是个人网站与其他课程作业，不计入本项目工作量。评审请以本目录的 README 与 Git 提交历史为准。
 
+> **在线部署（公网可访问，二战测试日实测）**
+> - 主界面：<http://124.220.162.201:8000/>
+> - 接口文档：<http://124.220.162.201:8000/docs>
+> - 健康检查：<http://124.220.162.201:8000/api/health>
+>
+> 部署方式：腾讯云轻量应用服务器 + systemd（服务名 `wms-mvp`，监听 8000），同机本地 llama.cpp（Qwen2.5-0.5B-Instruct Q4_K_M，OpenAI 兼容端点）提供真实模型调用，未配置模型时自动回退抽取式回答。
+
 ## 0 评审维度对照（2026-12-10 修订）
 
 | 评审维度 | 本次补齐的材料 | 直接证据 |
 | --- | --- | --- |
 | 业务理解与需求挖掘 | 三份过程文档、六角色访谈、证据编号 | [docs/1-业务挖掘.md](docs/1-业务挖掘.md)、[docs/2-访谈记录.md](docs/2-访谈记录.md)、[docs/3-现场调研分析.md](docs/3-现场调研分析.md) |
 | 系统架构与设计 | 分层架构、数据模型、状态机、时序图、接口契约、权限矩阵 | [docs/5-系统架构与数据模型.md](docs/5-系统架构与数据模型.md) |
-| 技术实现与代码质量 | 可运行 FastAPI MVP、33 个 pytest 用例、31 项 Harness 检查 | [mvp/](mvp/)、[证据目录](docs/evidence/README.md) |
-| 智能体 / AI 应用深度 | 可选真实 LLM 通道（Ollama / DeepSeek / OpenAI 兼容），引用校验与失败回退 | [mvp/app/llm.py](mvp/app/llm.py)、`GET /api/llm/status` |
+| 技术实现与代码质量 | 可运行 FastAPI MVP、48 个 pytest 用例、31 项 Harness 检查 | [mvp/](mvp/)、[证据目录](docs/evidence/README.md) |
+| 智能体 / AI 应用深度 | 真实 LLM 通道（Ollama / DeepSeek / OpenAI 兼容）、每次调用留痕（模型、耗时、HTTP 状态）、引用校验与失败回退 | [mvp/app/llm.py](mvp/app/llm.py)、`GET /api/llm/status`、`GET /api/llm/calls` |
 | 完整性与可运行 | 一键启动脚本、Makefile、CI、运行截图与原始测试输出 | [mvp/run.sh](mvp/run.sh)、[CI](../.github/workflows/ci.yml)、[docs/evidence/](docs/evidence/README.md) |
 | 文档与开源规范 | README、架构文档、迭代记录、证据命名规范、MIT LICENSE | [CHANGELOG.md](CHANGELOG.md)、[LICENSE](../LICENSE) |
 | 迭代过程 | 分阶段提交：业务挖掘 → MVP → 评审修订 → Issue/PR 修复；提交信息说明改动 | [CHANGELOG.md](CHANGELOG.md)、Git 提交历史、[Issue #1](https://github.com/Lanren749/personalweb-f25015437--/issues/1)、[PR #2](https://github.com/Lanren749/personalweb-f25015437--/pull/2) |
@@ -50,7 +57,7 @@
 | 现场调研分析 | [docs/3-现场调研分析.md](docs/3-现场调研分析.md) | 完成 |
 | 项目原有资料（4 份） | [docs/4-项目原有资料/](docs/4-项目原有资料/00-资料索引.md) | 完成（4 份 + 索引） |
 | FastAPI | [mvp/app/main.py](mvp/app/main.py) | 完成 |
-| Harness | [mvp/app/harness.py](mvp/app/harness.py) + [mvp/tests/](mvp/tests/) | 完成（33 个用例 / 31 项检查） |
+| Harness | [mvp/app/harness.py](mvp/app/harness.py) + [mvp/tests/](mvp/tests/) | 完成（48 个用例 / 31 项检查） |
 | 知识库 RAG | [mvp/app/kb.py](mvp/app/kb.py) + [mvp/data/kb/](mvp/data/kb/) | 完成（BM25 + 拒答；可选 LLM） |
 | LLM / Agent 通道 | [mvp/app/llm.py](mvp/app/llm.py) | 完成（OpenAI 兼容，引用校验 + 回退） |
 | LLM Wiki / 知识图谱 | [mvp/app/graph.py](mvp/app/graph.py) + [mvp/data/graph.json](mvp/data/graph.json) | 完成（25 节点 / 30 关系） |
@@ -95,7 +102,7 @@
 │   ├── app/                       FastAPI、权限、RAG、LLM、图谱、Harness
 │   ├── data/                      知识库、图谱、候选人池、种子工单
 │   ├── static/                    单页前端
-│   ├── tests/                     33 个 pytest 用例与评估集
+│   ├── tests/                     48 个 pytest 用例与评估集
 │   └── requirements.txt
 └── 报价包/                        商务模块：FDE 企业报价与 ROI 测算
     ├── README.md                  报价包总装、数字咬合校验与边界说明
@@ -132,7 +139,16 @@ python3 -m pip install -r requirements.txt
 python3 -m uvicorn app.main:app --reload --port 8000
 ```
 
-打开 http://127.0.0.1:8000 ，用不同账号登录：
+方式三（不装环境，直接看公网版）：
+
+```bash
+# 主界面
+http://124.220.162.201:8000/
+# 接口文档（Swagger）
+http://124.220.162.201:8000/docs
+```
+
+打开 http://127.0.0.1:8000 或上面的公网地址，用不同账号登录：
 
 - `admin / admin123`：管理员（SaaS），可跨租户、看审计；
 - `lin.yizhou / demo123`：排期协调员，提交工单；
@@ -150,7 +166,20 @@ python3 -m pytest -q
 python3 -m app.harness
 ```
 
-预期：`33 passed`；Harness 31 项检查通过，得分 ≥ 90，检索首位命中率 0.9，引用覆盖率和拒答准确率均为 1.0。原始输出见 [docs/evidence/](docs/evidence/README.md)。
+预期：`48 passed`；Harness 31 项检查通过，得分 ≥ 90，检索首位命中率 0.9，引用覆盖率和拒答准确率均为 1.0。原始输出见 [docs/evidence/](docs/evidence/README.md)。
+
+### 5.3.1 按《综合项目测试要求》八方面自测的落点
+
+| 测试方面 | 怎么操作 | 预期现象 |
+| --- | --- | --- |
+| 一、能不能跑起来 | `cd mvp && ./run.sh`，或直接打开公网地址 | 3 秒内启动，首页与 `/docs` 均返回 200 |
+| 二、功能对不对 | 新建工单 → 提交 → 审批 → 交接；再故意留空/驳回 | 正向走通；缺项被拦（422 中文提示），驳回必须填原因 |
+| 三、智能体是不是真的 | 知识库问答切“LLM 生成”，看同一屏的“模型调用日志” | 日志出现 `ok` 记录，含模型名、耗时、HTTP 200、Token；换问法答案变化 |
+| 四、回答靠不靠谱 | 问“叉车司机需要什么证书”与“今天苏州的天气怎么样” | 前者给原文与引用编号；后者明确拒答并列出缺少的资料 |
+| 五、业务闭环通不通 | 填模糊交接单（如“已交接完毕”） | 被拦并提示需含库位或单据号；提交人不能审批自己的工单 |
+| 六、异常和边界扛不扛住 | 空值、超长文本、乱码、超大请求体 | 均返回中文提示（422/413），不白屏、不 500 |
+| 七、快不快、稳不稳 | Harness 页“服务运行指标”，或 `GET /api/metrics` | 返回 P50/P95 耗时、请求数与 5xx 计数，每个响应带 `X-Process-Time-Ms` |
+| 八、文档与部署 | 看本 README + 公网链接 | 简介、运行步骤、依赖清单、部署地址、测试方法、已知局限齐全 |
 
 ### 5.4 读报价包
 
@@ -176,11 +205,13 @@ export FSG_LLM_API_KEY=sk-...
 
 启动后访问 `GET /api/llm/status` 可看是否启用、模型名与 Key 是否配置（不返回 Key 明文）。在“知识库问答”页把回答引擎切到“LLM 生成”即可。模型回答必须带 `[KB-xx-yy]` 引用，引用编号不在本次检索片段内时整条回答作废并回退抽取式。
 
+**真实调用证据**：每次尝试都会写入调用日志，页面“模型调用日志”与 `GET /api/llm/calls` 同源，字段包括 `at`（时间）、`model`、`latency_ms`（耗时）、`http_status`、`prompt_tokens` / `completion_tokens`、`status`（`ok` / `error` / `disabled` / `rejected_citations`）与 `fallback`。公网部署已接入同机 llama.cpp 模型服务，可直接用 `ok` 记录 + 耗时作为真实调用证据。
+
 ### 5.6 证据与复现
 
 | 证据 | 位置 | 说明 |
 | --- | --- | --- |
-| pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 33 passed，含运行时间与环境 |
+| pytest 原始输出 | [docs/evidence/01-测试报告-pytest.txt](docs/evidence/01-测试报告-pytest.txt) | 48 passed，含运行时间与环境 |
 | Harness 结果 | [docs/evidence/02-Harness运行结果.json](docs/evidence/02-Harness运行结果.json) | 31/31 项通过、得分与指标 |
 | 页面截图 | [docs/evidence/](docs/evidence/README.md) | 首页、问答、Harness、审计 |
 | GitHub 协作截图 | [docs/evidence/](docs/evidence/README.md) | 提交记录、修复分支、CI、Issue #1、PR #2 与合并记录 |
@@ -195,7 +226,7 @@ export FSG_LLM_API_KEY=sk-...
 | 03 需求定义 | 文档中给出需求候选、优先级与待定义问题，未单独成文 |
 | 04 方案设计 | MVP 中以数据模型、权限矩阵、接口边界体现 |
 | 05 构建集成 | 完成最小闭环：工单、匹配、审批、交接、审计 |
-| 06 测试评估 | Harness 与 33 个 pytest 用例，区分模拟验证与真实验收 |
+| 06 测试评估 | Harness 与 48 个 pytest 用例，区分模拟验证与真实验收 |
 | 07 客户试点 | 未执行，只有合成演练 |
 | 08 上线交接 | 仅实现“班次交接”业务动作，不等于项目上线交接 |
 | 09 运营迭代 | 未执行 |
@@ -214,7 +245,7 @@ export FSG_LLM_API_KEY=sk-...
 
 ## 8 AI 辅助说明
 
-本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 33 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、生成页面截图。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实模型效果评估（本机未安装 Ollama，LLM 通道用测试替身验证回退与引用校验）。
+本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 48 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、在轻量服务器上完成公网部署并用本机 llama.cpp（Qwen2.5-0.5B-Instruct）跑通真实模型调用。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实业务场景下的模型效果评估。
 
 AI 辅助不代表本人已独立掌握全部内容，也不代表老师已验收。建议本人复核时：
 

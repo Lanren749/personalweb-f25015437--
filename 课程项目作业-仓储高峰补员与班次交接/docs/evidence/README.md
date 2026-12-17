@@ -6,10 +6,10 @@
 
 | 文件 | 内容 | 复核方式 |
 | --- | --- | --- |
-| `01-测试报告-pytest.txt` | 33 个 pytest 用例的原始输出、运行时间、Python 版本与平台 | `cd mvp && python3 -m pytest -q` |
+| `01-测试报告-pytest.txt` | 48 个 pytest 用例的原始输出、运行时间、Python 版本与平台 | `cd mvp && python3 -m pytest -q` |
 | `02-Harness运行结果.json` | 31 项自动检查的完整 JSON、得分与检索/引用/拒答指标 | `cd mvp && python3 -m app.harness` |
 
-当前结果：`33 passed`；Harness 31/31 通过，得分 100，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0。
+当前结果：`48 passed`；Harness 31/31 通过，得分 100，检索首位命中率 0.9、引用覆盖率 1.0、拒答准确率 1.0。
 
 ## 2 页面运行截图
 

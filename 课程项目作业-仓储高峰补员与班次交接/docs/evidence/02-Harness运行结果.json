@@ -151,7 +151,7 @@
     {
       "name": "审计哈希链完整",
       "passed": true,
-      "detail": "26 条记录",
+      "detail": "33 条记录",
       "weight": 1
     },
     {
@@ -207,6 +207,6 @@
     "kb_chunks": 29,
     "graph_nodes": 25,
     "graph_edges": 30,
-    "data_dir": "课程项目作业-仓储高峰补员与班次交接/mvp"
+    "data_dir": "mvp"
   }
 }

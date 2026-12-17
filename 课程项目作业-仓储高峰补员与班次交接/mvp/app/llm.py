@@ -25,11 +25,23 @@ from __future__ import annotations
 
 import os
 import re
+import threading
+import time
+from collections import deque
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
 
 CITATION_RE = re.compile(r"\[(KB-\d{2}-\d{2})\]")
+_TZ = timezone(timedelta(hours=8))
+_MAX_CALLS = 100
+
+# 模型调用留痕：每次尝试（含未启用、失败、引用校验不通过）都记录，
+# 便于在页面上把“模型返回结果”和“调用日志”同框截图作为真实调用证据。
+_calls: deque = deque(maxlen=_MAX_CALLS)
+_call_lock = threading.Lock()
+_call_seq = 0
 
 SYSTEM_PROMPT = """你是仓储高峰补员与班次交接业务的知识库助手。
 必须遵守以下规则：
@@ -61,6 +73,62 @@ def status() -> dict[str, Any]:
         "model": cfg["model"],
         "api_key_configured": bool(cfg["api_key"]),
         "fallback": "extractive",
+        "recent": stats(),
+    }
+
+
+# --------------------------------------------------------------------------
+# 调用留痕
+# --------------------------------------------------------------------------
+def _record(
+    status_code: str,
+    latency_ms: float,
+    cfg: dict[str, Any],
+    detail: dict[str, Any] | None = None,
+    fallback: str = "",
+) -> dict[str, Any]:
+    global _call_seq
+    with _call_lock:
+        _call_seq += 1
+        record = {
+            "id": f"LC-{_call_seq:04d}",
+            "at": datetime.now(_TZ).isoformat(timespec="seconds"),
+            "status": status_code,
+            "model": cfg["model"],
+            "base_url": cfg["base_url"],
+            "latency_ms": round(latency_ms, 1),
+            "fallback": fallback,
+        }
+        record.update(detail or {})
+        _calls.append(record)
+        return record
+
+
+def call_count() -> int:
+    with _call_lock:
+        return _call_seq
+
+
+def recent_calls(limit: int = 20) -> list[dict[str, Any]]:
+    with _call_lock:
+        items = list(_calls)
+    return list(reversed(items))[: max(1, limit)]
+
+
+def stats() -> dict[str, Any]:
+    with _call_lock:
+        items = list(_calls)
+    ok = [item for item in items if item["status"] == "ok"]
+    failed = [item for item in items if item["status"] in {"error", "rejected_citations"}]
+    latencies = sorted(item["latency_ms"] for item in ok)
+    return {
+        "total": len(items),
+        "ok": len(ok),
+        "failed": len(failed),
+        "avg_latency_ms": round(sum(latencies) / len(latencies), 1) if latencies else 0.0,
+        "max_latency_ms": latencies[-1] if latencies else 0.0,
+        "last_at": items[-1]["at"] if items else None,
+        "last_status": items[-1]["status"] if items else None,
     }
 
 
@@ -101,7 +169,12 @@ def _validated_citations(answer: str, evidence: list[dict]) -> list[dict] | None
 def generate_answer(query: str, evidence: list[dict]) -> dict[str, Any] | None:
     """调用真实 LLM；未配置、失败或引用校验不通过时返回 None。"""
     cfg = config()
-    if not cfg["enabled"] or not evidence:
+    started = time.perf_counter()
+    if not cfg["enabled"]:
+        _record("disabled", 0.0, cfg, {"reason": "未启用 FSG_LLM_ENABLED"}, "extractive")
+        return None
+    if not evidence:
+        _record("no_evidence", 0.0, cfg, {"reason": "本次检索没有可用片段"}, "extractive")
         return None
 
     headers = {"Content-Type": "application/json"}
@@ -115,17 +188,53 @@ def generate_answer(query: str, evidence: list[dict]) -> dict[str, Any] | None:
         "max_tokens": 600,
         "stream": False,
     }
+    http_status = None
     try:
         with httpx.Client(timeout=cfg["timeout"]) as client:
             response = client.post(f"{cfg['base_url']}/chat/completions", headers=headers, json=payload)
+            http_status = response.status_code
             response.raise_for_status()
-            answer = response.json()["choices"][0]["message"]["content"].strip()
-    except Exception:
+            body = response.json()
+            answer = body["choices"][0]["message"]["content"].strip()
+    except Exception as exc:
+        _record(
+            "error",
+            (time.perf_counter() - started) * 1000,
+            cfg,
+            {"http_status": http_status, "reason": f"{type(exc).__name__}: {exc}"[:200]},
+            "extractive",
+        )
         return None
 
+    elapsed = (time.perf_counter() - started) * 1000
+    usage = body.get("usage") or {}
     citations = _validated_citations(answer, evidence)
     if citations is None:
+        _record(
+            "rejected_citations",
+            elapsed,
+            cfg,
+            {
+                "http_status": http_status,
+                "answer_chars": len(answer),
+                "reason": "回答缺少 [KB-xx-yy] 引用或引用超出本次检索片段",
+            },
+            "extractive",
+        )
         return None
+
+    record = _record(
+        "ok",
+        elapsed,
+        cfg,
+        {
+            "http_status": http_status,
+            "answer_chars": len(answer),
+            "citations": [item["id"] for item in citations],
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+        },
+    )
 
     return {
         "answer": answer,
@@ -133,6 +242,8 @@ def generate_answer(query: str, evidence: list[dict]) -> dict[str, Any] | None:
         "sentences": [],
         "confidence": "medium",
         "engine": "llm",
+        "call_id": record["id"],
+        "latency_ms": record["latency_ms"],
         "limitations": [
             f"由 {cfg['model']} 生成，引用编号已按检索片段校验",
             "生成内容仍需业务人员复核，不能直接作为派岗或录用决定",

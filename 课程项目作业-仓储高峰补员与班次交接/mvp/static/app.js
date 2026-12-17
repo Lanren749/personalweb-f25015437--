@@ -35,6 +35,8 @@ const state = {
   showCreate: false,
   draftLines: [],
   askResult: null,
+  llmCalls: null,
+  metrics: null,
   graph: null,
   wikiPage: null,
   wikiQuery: "",
@@ -155,11 +157,17 @@ async function switchTab(tab) {
   $("content").innerHTML = `<div class="panel"><p class="muted">正在加载…</p></div>`;
   try {
     if (tab === "tickets") await loadTickets();
-    if (tab === "kb") renderKb();
+    if (tab === "kb") {
+      renderKb();
+      await loadLlmCalls();
+    }
     if (tab === "graph") await loadGraph();
     if (tab === "wiki") await loadWikiList();
     if (tab === "audit") await loadAudit();
-    if (tab === "harness") renderHarness();
+    if (tab === "harness") {
+      renderHarness();
+      await loadMetrics();
+    }
   } catch (error) {
     $("content").innerHTML = `<div class="panel"><div class="callout bad">${esc(error.message)}</div></div>`;
   }
@@ -395,7 +403,52 @@ function renderKb() {
         <div class="row"><button class="primary" data-action="ask">提问</button><span class="hint">合成资料与公开资料会分别标注。</span></div>
       </div>
       <div id="kb-result" style="margin-top:16px">${state.askResult ? renderAsk(state.askResult) : `<div class="callout neutral">输入问题后查看引用与拒答行为。</div>`}</div>
-    </section>`;
+    </section>
+    <section class="panel" id="llm-log">${renderLlmLog(state.llmCalls)}</section>`;
+}
+
+function renderLlmLog(data) {
+  if (!data) {
+    return `<div class="panel-head"><div><h2>模型调用日志</h2><p>真实调用核验：模型返回结果与调用记录同屏，含耗时、HTTP 状态与回退原因。</p></div><span class="badge">加载中…</span></div>`;
+  }
+  const { enabled, model, stats, calls } = data;
+  const rows = calls.length
+    ? calls
+        .map(
+          (call) => `<tr>
+            <td class="mono small">${esc(call.id)}</td>
+            <td class="small">${esc(call.at)}</td>
+            <td class="small">${esc(call.model)}</td>
+            <td><span class="badge ${call.status === "ok" ? "ready" : call.status === "error" || call.status === "rejected_citations" ? "block" : "warn"}">${esc(call.status)}</span></td>
+            <td class="num">${call.latency_ms} ms</td>
+            <td class="small">${esc(call.http_status ?? "—")}</td>
+            <td class="small muted">${esc(call.fallback || call.reason || "—")}</td>
+          </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="7" class="muted">暂无调用记录；切换到“LLM 生成”提问一次即可留痕。</td></tr>`;
+  return `<div class="panel-head"><div><h2>模型调用日志</h2><p>每次问答尝试都留痕（含未启用、失败与引用校验不通过），用于证明不是返回写死文本。</p></div>
+      <span class="badge ${enabled ? "confirmed" : "neutral"}">${enabled ? `已启用 · ${esc(model)}` : "未启用 LLM（抽取式）"}</span></div>
+    <div class="grid-4">
+      <div class="stat"><small>调用记录</small><b>${stats.total}</b><span>成功 ${stats.ok} 次</span></div>
+      <div class="stat good"><small>平均耗时</small><b>${stats.avg_latency_ms} ms</b><span>仅统计成功调用</span></div>
+      <div class="stat warn"><small>最长耗时</small><b>${stats.max_latency_ms} ms</b><span>保留最近 100 条</span></div>
+      <div class="stat bad"><small>失败 / 回退</small><b>${stats.failed}</b><span>最近状态 ${esc(stats.last_status || "—")}</span></div>
+    </div>
+    <table style="margin-top:14px">
+      <thead><tr><th>编号</th><th>时间</th><th>模型</th><th>状态</th><th>耗时</th><th>HTTP</th><th>回退 / 原因</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+async function loadLlmCalls() {
+  try {
+    state.llmCalls = await api("/api/llm/calls?limit=6");
+  } catch (error) {
+    state.llmCalls = { enabled: false, model: "—", stats: { total: 0, ok: 0, failed: 0, avg_latency_ms: 0, max_latency_ms: 0, last_status: null }, calls: [] };
+  }
+  const node = $("llm-log");
+  if (node) node.innerHTML = renderLlmLog(state.llmCalls);
 }
 
 function renderAsk(result) {
@@ -411,8 +464,10 @@ function renderAsk(result) {
     : "";
   const meta = result.answered
     ? `<div class="row">${engine}<span class="badge ${result.confidence === "high" ? "ready" : "warn"}">置信度 ${esc(result.confidence)}</span>
+        ${result.elapsed_ms === undefined ? "" : `<span class="badge">${result.elapsed_ms} ms</span>`}
+        ${result.llm_call ? `<span class="badge ${result.llm_call.status === "ok" ? "ready" : "warn"}">${esc(result.llm_call.id)} · ${esc(result.llm_call.status)}</span>` : ""}
         <span class="small muted">${esc((result.limitations || []).join("；"))}</span></div>`
-    : `<div class="row">${engine}<span class="badge block">已拒答</span><span class="small muted">缺少依据：${esc((result.missing || []).join("、"))}</span></div>`;
+    : `<div class="row">${engine}<span class="badge block">已拒答</span>${result.elapsed_ms === undefined ? "" : `<span class="badge">${result.elapsed_ms} ms</span>`}<span class="small muted">缺少依据：${esc((result.missing || []).join("、"))}</span></div>`;
   return `${meta}
     <div class="answer ${result.answered ? "" : "refused"}" style="margin-top:10px">${esc(result.answer)}</div>
     ${citations}`;
@@ -424,6 +479,7 @@ async function ask(query) {
   state.askResult = result;
   const node = $("kb-result");
   if (node) node.innerHTML = renderAsk(result);
+  if (mode === "llm") await loadLlmCalls();
 }
 
 /* ---------------- 知识图谱 ---------------- */
@@ -573,7 +629,35 @@ function renderHarness() {
       <div class="panel-head"><div><h2>Harness 自动检查</h2><p>覆盖权限矩阵、RAG 引用与拒答、缺口分解、交接校验、审计链与知识图谱。</p></div>
         <button class="primary" data-action="run-harness">${result ? "重新运行" : "运行检查"}</button></div>
       ${result ? renderHarnessResult(result) : `<div class="callout neutral">点击运行，查看可复现的检查结果与指标。</div>`}
-    </section>`;
+    </section>
+    <section class="panel" id="metrics-panel">${renderMetrics(state.metrics)}</section>`;
+}
+
+function renderMetrics(metrics) {
+  if (!metrics) {
+    return `<div class="panel-head"><div><h2>服务运行指标</h2><p>接口耗时与错误计数，来自本进程最近 300 次请求。</p></div><span class="badge">加载中…</span></div>`;
+  }
+  const status = Object.entries(metrics.by_status || {})
+    .map(([code, count]) => `${code} × ${count}`)
+    .join(" · ") || "—";
+  return `<div class="panel-head"><div><h2>服务运行指标</h2><p>接口耗时与错误计数，来自本进程最近 300 次请求；每个响应也带 <code>X-Process-Time-Ms</code> 头。</p></div>
+      <span class="badge confirmed">v${esc(metrics.version)}</span></div>
+    <div class="grid-4">
+      <div class="stat"><small>累计请求</small><b>${metrics.requests_total}</b><span>${esc(status)}</span></div>
+      <div class="stat good"><small>P50 耗时</small><b>${metrics.p50_ms} ms</b><span>样本 ${metrics.samples} 次</span></div>
+      <div class="stat warn"><small>P95 耗时</small><b>${metrics.p95_ms} ms</b><span>最大值 ${metrics.max_ms} ms</span></div>
+      <div class="stat ${metrics.errors_total ? "bad" : ""}"><small>5xx 错误</small><b>${metrics.errors_total}</b><span>运行 ${Math.round(metrics.uptime_s)} 秒</span></div>
+    </div>`;
+}
+
+async function loadMetrics() {
+  try {
+    state.metrics = await api("/api/metrics");
+  } catch (error) {
+    state.metrics = null;
+  }
+  const node = $("metrics-panel");
+  if (node) node.innerHTML = renderMetrics(state.metrics);
 }
 
 function renderHarnessResult(result) {

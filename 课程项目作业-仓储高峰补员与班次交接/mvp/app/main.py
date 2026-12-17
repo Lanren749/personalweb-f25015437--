@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import logging
+import threading
+import time
+from collections import Counter, deque
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -24,10 +29,59 @@ from app.harness import run_harness
 from app.kb import KnowledgeBase
 from app.store import BASE_DIR, Store, append_audit, now_iso, verify_audit
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
+MAX_BODY_BYTES = 64 * 1024
+logger = logging.getLogger("fsg.mvp")
 store = Store()
 kb = KnowledgeBase(BASE_DIR / "data" / "kb")
 graph = KnowledgeGraph(BASE_DIR / "data" / "graph.json", kb)
+
+# 运行指标：内存保留最近 300 次请求，用于响应“快不快、稳不稳”的实测记录。
+_metrics_lock = threading.Lock()
+_recent: deque = deque(maxlen=300)
+_counters: Counter = Counter()
+_started_monotonic = time.monotonic()
+
+
+def _record_request(path: str, status_code: int, elapsed_ms: float) -> None:
+    with _metrics_lock:
+        _recent.append({"path": path, "status": status_code, "ms": round(elapsed_ms, 1)})
+        _counters["total"] += 1
+        _counters[f"status:{status_code // 100}xx"] += 1
+        if status_code >= 500:
+            _counters["errors"] += 1
+
+
+def latency_summary() -> dict:
+    with _metrics_lock:
+        samples = sorted(item["ms"] for item in _recent)
+        total = _counters.get("total", 0)
+        errors = _counters.get("errors", 0)
+        by_status = {key.split(":", 1)[1]: value for key, value in _counters.items() if key.startswith("status:")}
+    if not samples:
+        return {
+            "requests_total": 0,
+            "errors_total": 0,
+            "by_status": {},
+            "samples": 0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "max_ms": 0.0,
+        }
+
+    def percentile(ratio: float) -> float:
+        index = min(len(samples) - 1, int(round(ratio * (len(samples) - 1))))
+        return samples[index]
+
+    return {
+        "requests_total": total,
+        "errors_total": errors,
+        "by_status": by_status,
+        "samples": len(samples),
+        "p50_ms": percentile(0.5),
+        "p95_ms": percentile(0.95),
+        "max_ms": samples[-1],
+    }
 
 
 # --------------------------------------------------------------------------
@@ -77,40 +131,40 @@ def get_visible_ticket(user: dict, ticket_id: str) -> dict:
 # 请求体
 # --------------------------------------------------------------------------
 class LoginPayload(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=1, max_length=64)
 
 
 class DemandLine(BaseModel):
-    line_id: str | None = None
-    role: str
+    line_id: str | None = Field(default=None, max_length=12)
+    role: str = Field(min_length=1, max_length=20)
     need: int = Field(ge=0, le=500)
     available_ready: int = Field(default=0, ge=0, le=500)
     available_training: int = Field(default=0, ge=0, le=500)
     available_no_skill: int = Field(default=0, ge=0, le=500)
-    required_cert: str = "无"
-    required_training: str = ""
+    required_cert: str = Field(default="无", max_length=40)
+    required_training: str = Field(default="", max_length=60)
 
 
 class TicketCreate(BaseModel):
-    site: str
-    peak: str
-    shift: str
-    tenant: str | None = None
-    demand: list[DemandLine]
-    outgoing_lead: str = ""
-    incoming_lead: str = ""
+    site: str = Field(min_length=1, max_length=40)
+    peak: str = Field(min_length=1, max_length=40)
+    shift: str = Field(min_length=1, max_length=20)
+    tenant: str | None = Field(default=None, max_length=32)
+    demand: list[DemandLine] = Field(min_length=1, max_length=10)
+    outgoing_lead: str = Field(default="", max_length=20)
+    incoming_lead: str = Field(default="", max_length=20)
 
 
 class ReviewPayload(BaseModel):
     decision: Literal["approved", "rejected"]
-    comment: str = ""
+    comment: str = Field(default="", max_length=300)
 
 
 class HandoverPayload(BaseModel):
-    shift_date: str = ""
-    outgoing_lead: str = ""
-    incoming_lead: str = ""
+    shift_date: str = Field(default="", max_length=10)
+    outgoing_lead: str = Field(default="", max_length=20)
+    incoming_lead: str = Field(default="", max_length=20)
     items: dict[str, str]
 
 
@@ -158,6 +212,65 @@ app = FastAPI(
     description="课程 MVP：FastAPI + Harness + 知识库 RAG + 知识图谱 + 分层权限",
 )
 
+
+@app.middleware("http")
+async def observe_request(request: Request, call_next):
+    """记录耗时（X-Process-Time-Ms）并拒绝超大请求体，避免异常输入拖垮服务。"""
+    started = time.perf_counter()
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        _record_request(request.url.path, 413, (time.perf_counter() - started) * 1000)
+        return JSONResponse(
+            status_code=413,
+            content={"detail": f"请求体过大（上限 {MAX_BODY_BYTES // 1024}KB），请精简后重试"},
+        )
+    try:
+        response = await call_next(request)
+    except Exception:
+        _record_request(request.url.path, 500, (time.perf_counter() - started) * 1000)
+        raise
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.1f}"
+    _record_request(request.url.path, response.status_code, elapsed_ms)
+    return response
+
+
+def _zh_validation_message(error: dict) -> str:
+    """把常见 Pydantic 报错类型翻成中文，避免把英文堆栈丢给用户。"""
+    kind = error.get("type", "")
+    ctx = error.get("ctx") or {}
+    mapping = {
+        "missing": "必填",
+        "int_parsing": "必须是整数",
+        "string_too_short": f"长度至少 {ctx.get('min_length')} 个字符",
+        "string_too_long": f"长度最多 {ctx.get('max_length')} 个字符",
+        "too_short": f"至少 {ctx.get('min_length')} 项",
+        "too_long": f"最多 {ctx.get('max_length')} 项",
+        "greater_than_equal": f"不能小于 {ctx.get('ge')}",
+        "less_than_equal": f"不能大于 {ctx.get('le')}",
+        "literal_error": "取值不在允许范围内",
+        "json_invalid": "JSON 格式不合法",
+    }
+    return mapping.get(kind, error.get("msg", "格式不正确"))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """把 Pydantic 英文报错翻译成一句可直接给用户看的中文提示。"""
+    problems = []
+    for error in exc.errors()[:5]:
+        location = ".".join(str(part) for part in error.get("loc", ()) if part != "body")
+        problems.append(f"{location or '请求体'}：{_zh_validation_message(error)}")
+    return JSONResponse(status_code=422, content={"detail": "输入不合法 —— " + "；".join(problems)})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    """兜底异常：返回统一 JSON 而不是白屏，同时把堆栈写进服务日志。"""
+    logger.exception("未处理异常：%s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "服务器内部错误，已记录日志；请稍后重试或联系管理员"})
+
+
 STATIC_DIR = BASE_DIR / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
@@ -175,6 +288,8 @@ def health():
         "kb_chunks": len(kb.chunks),
         "graph_nodes": len(graph.nodes),
         "kb_dir": kb.kb_dir.relative_to(BASE_DIR).as_posix(),
+        "uptime_s": round(time.monotonic() - _started_monotonic, 1),
+        "llm": {"enabled": llm.config()["enabled"], "model": llm.config()["model"]},
     }
 
 
@@ -396,6 +511,9 @@ def handover_ticket(ticket_id: str, payload: HandoverPayload, user: dict = Depen
     ticket = get_visible_ticket(user, ticket_id)
     if ticket["status"] != "approved":
         raise HTTPException(status_code=409, detail="只有已审批工单可以发起交接")
+    too_long = [key for key, value in payload.items.items() if len(str(value)) > 200]
+    if too_long:
+        raise HTTPException(status_code=422, detail="交接内容过长（单字段上限 200 字）：" + "、".join(too_long))
     check = evaluate_handover(payload.model_dump())
     if not check["ready"]:
         raise HTTPException(status_code=422, detail=check["message"] + "；缺少：" + "、".join(check["missing"] + check["issues"]))
@@ -437,7 +555,16 @@ def kb_search(q: str = Query(min_length=1, max_length=200), top_k: int = Query(4
 
 @app.post("/api/kb/ask")
 def kb_ask(payload: AskPayload, user: dict = Depends(require("kb:read"))):
+    calls_before = llm.call_count()
+    started = time.perf_counter()
     result = kb.ask(payload.query, top_k=payload.top_k, mode=payload.mode)
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    # 把本次请求触发的模型调用记录一并返回，页面可同框展示“结果 + 调用日志”。
+    if llm.call_count() > calls_before:
+        result["llm_call"] = llm.recent_calls(1)[0]
+    elif payload.mode == "llm":
+        result["llm_call"] = None
+    result["elapsed_ms"] = elapsed_ms
     store.mutate(
         lambda state: append_audit(
             state,
@@ -450,6 +577,7 @@ def kb_ask(payload: AskPayload, user: dict = Depends(require("kb:read"))):
                 "mode": payload.mode,
                 "engine": result.get("engine", "extractive"),
                 "answered": result["answered"],
+                "elapsed_ms": elapsed_ms,
                 "citations": [item["id"] for item in result["citations"]],
             },
         )
@@ -462,6 +590,27 @@ def llm_status(user: dict = Depends(current_user)):
     return llm.status()
 
 
+@app.get("/api/llm/calls")
+def llm_calls(limit: int = Query(20, ge=1, le=100), user: dict = Depends(current_user)):
+    """模型调用留痕：时间、模型、耗时、HTTP 状态、回退原因，用于真实调用核验。"""
+    return {
+        "enabled": llm.config()["enabled"],
+        "model": llm.config()["model"],
+        "stats": llm.stats(),
+        "calls": llm.recent_calls(limit),
+    }
+
+
+@app.get("/api/metrics")
+def metrics(user: dict = Depends(current_user)):
+    """接口耗时与错误计数，对应“快不快、稳不稳”的实测记录。"""
+    return {
+        "uptime_s": round(time.monotonic() - _started_monotonic, 1),
+        "version": APP_VERSION,
+        **latency_summary(),
+    }
+
+
 # --------------------------------------------------------------------------
 # 知识图谱 / Wiki
 # --------------------------------------------------------------------------
@@ -471,7 +620,7 @@ def graph_data(user: dict = Depends(require("graph:read"))):
 
 
 @app.get("/api/wiki")
-def wiki_list(q: str = "", user: dict = Depends(require("graph:read"))):
+def wiki_list(q: str = Query("", max_length=40), user: dict = Depends(require("graph:read"))):
     return {"items": graph.list_wiki(q)}
 
 
