@@ -10,7 +10,7 @@
 > - 接口文档：<http://124.220.162.201:8000/docs>
 > - 健康检查：<http://124.220.162.201:8000/api/health>
 >
-> 部署方式：腾讯云轻量应用服务器 + systemd（服务名 `wms-mvp`，监听 8000），同机本地 llama.cpp（Qwen2.5-0.5B-Instruct Q4_K_M，OpenAI 兼容端点）提供真实模型调用，未配置模型时自动回退抽取式回答。
+> 部署方式：腾讯云轻量应用服务器 + systemd（服务名 `wms-mvp`，监听 8000）。真实模型通道需在服务器配置 OpenAI 兼容端点（llama.cpp / Ollama / 云端 API）后启用；未配置或调用失败时自动回退抽取式回答，并在“模型调用日志”里留下原因。
 
 ## 0 评审维度对照（2026-12-10 修订）
 
@@ -205,7 +205,7 @@ export FSG_LLM_API_KEY=sk-...
 
 启动后访问 `GET /api/llm/status` 可看是否启用、模型名与 Key 是否配置（不返回 Key 明文）。在“知识库问答”页把回答引擎切到“LLM 生成”即可。模型回答必须带 `[KB-xx-yy]` 引用，引用编号不在本次检索片段内时整条回答作废并回退抽取式。
 
-**真实调用证据**：每次尝试都会写入调用日志，页面“模型调用日志”与 `GET /api/llm/calls` 同源，字段包括 `at`（时间）、`model`、`latency_ms`（耗时）、`http_status`、`prompt_tokens` / `completion_tokens`、`status`（`ok` / `error` / `disabled` / `rejected_citations`）与 `fallback`。公网部署已接入同机 llama.cpp 模型服务，可直接用 `ok` 记录 + 耗时作为真实调用证据。
+**真实调用证据**：每次尝试都会写入调用日志，页面“模型调用日志”与 `GET /api/llm/calls` 同源，字段包括 `at`（时间）、`model`、`latency_ms`（耗时）、`http_status`、`prompt_tokens` / `completion_tokens`、`status`（`ok` / `error` / `disabled` / `rejected_citations`）与 `fallback`。启用模型后，`ok` 记录中的耗时与 Token 即为真实调用证据；未启用时记录为 `disabled`，便于区分“没调”与“调了失败”。
 
 ### 5.6 证据与复现
 
@@ -245,7 +245,7 @@ export FSG_LLM_API_KEY=sk-...
 
 ## 8 AI 辅助说明
 
-本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 48 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、在轻量服务器上完成公网部署并用本机 llama.cpp（Qwen2.5-0.5B-Instruct）跑通真实模型调用。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实业务场景下的模型效果评估。
+本作业的文档整理、代码编写与测试由 AI 编程助手辅助完成。已做的验证是：在本机运行 48 个 pytest 用例、运行 Harness、启动 FastAPI 并通过接口冒烟检查、在轻量服务器上完成公网部署并核验首页与接口文档返回 200。未做的验证是：真实客户访谈、真实数据接入、真实用户验收、真实业务场景下的模型效果评估。
 
 AI 辅助不代表本人已独立掌握全部内容，也不代表老师已验收。建议本人复核时：
 
